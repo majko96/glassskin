@@ -42,7 +42,12 @@ graphics, so it may take a few seconds longer.
 *Settings → Screen → Select Skin → Glass (800x480)*, then tap **Keep this skin** immediately –
 the confirmation reverts to the previous skin after a few seconds.
 
-**5. Save (piCorePlayer only – important)**
+**5. Time format (optional)**
+
+The clock screensaver and the alarm time picker follow Jivelite's own setting, which defaults to
+12 hours: *Settings → Screen → Date & Time → Time Format → 24 hours*.
+
+**6. Save (piCorePlayer only – important)**
 
 piCorePlayer runs from RAM: without a backup the skin and the skin choice are lost on the next
 reboot. On the touchscreen:
@@ -83,10 +88,14 @@ around that in Lua only:
 | rounded artwork | background pixels under the corners read via `saveBMP` + a small BMP parser, corners repainted anti-aliased | `Artwork.lua` `_drawRoundedArtwork` |
 | rounded thumbnails | thumbnail rebuilt pixel by pixel into an RGBA surface (cached) | `Artwork.lua` `_roundThumb` |
 | radio logos | fitted onto an opaque square tile before rounding / blurring | `Artwork.lua` `_normalizeArtwork` |
+| clock screensaver | `ClockApplet._openScreensaver` redirected to an own window (the stock clock has no styles for unknown skins) | `GlassClock.lua` |
+| alarm time picker | fade overlay above the wheels; tapping a value moves it into the selection band | `Artwork.lua` `_enhanceTimeinput` |
+| full-height keyboard | key rows stretched to the bottom of the screen after Jivelite's own layout | `KeyboardLayout.lua` |
 | volume row on Now Playing | second row inside the single `npcontrols` group via borders and 16-bit wrap-around in `jive_group.c` | `GlassSkinApplet.lua` `_row2Border` |
 
-To get there, three Jivelite functions are wrapped: `Icon.setValue`, `SlimServer.fetchArtwork`
-and `Window.show`. Every wrapper checks that GlassSkin is the active skin and falls back to the
+To get there, a few Jivelite functions are wrapped: `Icon.setValue`, `SlimServer.fetchArtwork`,
+`Window.show`, `Keyboard._layout`, `Timeinput.addTimeInputWidgets` and `appletManager:loadApplet`
+(to patch the Clock applet). Every wrapper checks that GlassSkin is the active skin and falls back to the
 original behaviour on any error.
 
 ## Project layout
@@ -96,8 +105,10 @@ original behaviour on any error.
 | `GlassSkin/` | the applet (this is what gets installed) |
 | `GlassSkin/GlassSkinApplet.lua` | styles / layout (structure derived from JogglerSkin) |
 | `GlassSkin/Artwork.lua` | runtime effects (blur, rounding, icon replacement) |
+| `GlassSkin/GlassClock.lua` | clock screensaver |
+| `GlassSkin/KeyboardLayout.lua` | full-height on-screen keyboard |
 | `GlassSkin/Tokens.lua` | design tokens – **generated** |
-| `GlassSkin/images/` | graphics – **generated** (except `Clocks/`, used by the Clock screensaver) |
+| `GlassSkin/images/` | graphics – **generated** (except `Clocks/`, stock clock fallback) |
 | `tools/generate_assets.py` | renders all graphics and `Tokens.lua` from the design tokens |
 | `tools/check_assets.py` | verifies every referenced image exists (`--prune` removes unused ones) |
 | `tools/fetch_fonts.sh` | downloads source fonts (Roboto, Material Symbols) |
@@ -137,7 +148,6 @@ open http://localhost:9000                                         # LMS web UI
 
 - 800×480 only.
 - The visualizer and "text only" Now Playing views are not offered.
-- The search keyboard still uses the original JogglerSkin graphics.
 - After Jivelite starts, the background is neutral until the first cover has been processed.
 
 ## License

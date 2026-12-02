@@ -5,10 +5,12 @@ GlassSkin runtime artwork effects (no C changes required):
   * rounded NowPlaying artwork and rounded list thumbnails
   * square normalisation of non-square / transparent artwork (radio logos)
   * replacement of LMS' old UI icons by the skin's glass icons
+  * alarm time picker: fade over the wheels, tap a value to select it
 
 Jivelite has no API for any of this, so a few Jivelite functions are wrapped
-(Icon.setValue, SlimServer.fetchArtwork, Window.show). Every wrapper checks that GlassSkin is
-the active skin and falls back to the original behaviour on errors.
+(Icon.setValue, SlimServer.fetchArtwork, Window.show, Timeinput.addTimeInputWidgets).
+Every wrapper checks that GlassSkin is the active skin and falls back to the original
+behaviour on errors.
 --]]
 
 local ipairs, pairs, setmetatable, tostring, pcall, require = ipairs, pairs, setmetatable, tostring, pcall, require
@@ -25,6 +27,7 @@ local Tokens      = require("applets.GlassSkin.Tokens")
 local log         = require("jive.utils.log").logger("applet.GlassSkin")
 
 local jiveMain    = jiveMain
+local EVENT_CONSUME = jive.ui.EVENT_CONSUME
 
 local M = {}
 
@@ -287,6 +290,33 @@ local function _attachMenuBg(window)
 	_menuBgIcons[icon] = true
 	if _menuBgImage then
 		icon:setValue(_menuBgImage)
+	end
+end
+
+-- time picker (alarm, jive.ui.Timeinput): fade overlay above the wheels (see
+-- s.time_input_fade) and tap-to-select - stock Jivelite ignores taps on a value
+local function _enhanceTimeinput(timeinput)
+	if jiveMain:getSelectedSkin() ~= _cfg.skinId then
+		return
+	end
+	_addWidgetKeepFocus(timeinput.window, Icon("time_input_fade"))
+
+	for _, menu in ipairs({ timeinput.hourMenu, timeinput.minuteMenu, timeinput.ampmMenu }) do
+		for i, item in ipairs(menu and menu.items or {}) do
+			if item.text ~= "" then
+				-- move the tapped value into the selection band (the middle row); the
+				-- press has already selected item i, only the scroll position is set
+				item.callback = function()
+					local middle = menu:getMiddleIndex()
+					if middle and middle ~= i then
+						menu.selected = i
+						menu.topItem = menu.topItem + (i - middle)
+						menu:reLayout()
+					end
+					return EVENT_CONSUME
+				end
+			end
+		end
 	end
 end
 
@@ -564,6 +594,17 @@ function M.install(cfg)
 	end
 
 	-- blurred cover background behind menus / lists
+	local Timeinput = require("jive.ui.Timeinput")
+	local origAddTimeInputWidgets = Timeinput.addTimeInputWidgets
+	Timeinput.addTimeInputWidgets = function(timeinput, ...)
+		local r = origAddTimeInputWidgets(timeinput, ...)
+		local ok, err = pcall(_enhanceTimeinput, timeinput)
+		if not ok then
+			log:warn("time picker enhancement failed: ", err)
+		end
+		return r
+	end
+
 	local origShow = Window.show
 	Window.show = function(window, ...)
 		local ok, err = pcall(_attachMenuBg, window)
@@ -572,6 +613,12 @@ function M.install(cfg)
 		end
 		return origShow(window, ...)
 	end
+end
+
+
+-- blurred cover of the current / last album (with the menu overlay), nil before the first cover
+function M.getMenuBackground()
+	return _menuBgImage
 end
 
 

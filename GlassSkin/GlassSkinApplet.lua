@@ -49,6 +49,8 @@ local autotable              = require("jive.utils.autotable")
 local log                    = require("jive.utils.log").logger("applet.GlassSkin")
 
 local Artwork                = require("applets.GlassSkin.Artwork")
+local KeyboardLayout         = require("applets.GlassSkin.KeyboardLayout")
+local GlassClock             = require("applets.GlassSkin.GlassClock")
 local Tokens                 = require("applets.GlassSkin.Tokens")
 
 local EVENT_ACTION           = jive.ui.EVENT_ACTION
@@ -81,6 +83,7 @@ local fontpath = "applets/GlassSkin/fonts/"
 local FONT_REGULAR = "Roboto-Regular.ttf"
 local FONT_MEDIUM = "Roboto-Medium.ttf"
 local FONT_BOLD = "Roboto-Bold.ttf"
+local FONT_LIGHT = "Roboto-Light.ttf"
 
 function init(self)
 	self.images = {}
@@ -91,6 +94,8 @@ function init(self)
 	self.tiles = {}
 
 	Artwork.install({ skinId = "GlassSkin", imgpath = imgpath })
+	KeyboardLayout.install("GlassSkin")
+	GlassClock.install("GlassSkin", Artwork.getMenuBackground)
 end
 
 
@@ -222,6 +227,11 @@ local function _boldfont(fontSize)
 	return Font:load(fontpath .. FONT_MEDIUM, fontSize)
 end
 
+-- light weight, used for the large clock
+local function _lightfont(fontSize)
+	return Font:load(fontpath .. FONT_LIGHT, fontSize)
+end
+
 -- heavy weight, used for headlines (track title)
 local function _heavyfont(fontSize)
 	return Font:load(fontpath .. FONT_BOLD, fontSize)
@@ -277,7 +287,6 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	local touchToolbarBackground  = _loadImageTile(self,  imgpath .. "Touch_Toolbar/toolbar_tch_bkgrd.png")
 	local sliderBackground        = _loadImageTile(self,  imgpath .. "Touch_Toolbar/toolbar_lrg.png")
 	local touchToolbarKeyDivider  = _loadImageTile(self,  imgpath .. "Touch_Toolbar/toolbar_divider.png")
-	local deleteKeyBackground     = _loadImageTile(self,  imgpath .. "Buttons/button_delete_text_entry.png")
 	local deleteKeyPressedBackground = _loadImageTile(self,  imgpath .. "Buttons/button_delete_text_entry_press.png")
         local helpTextBackground  = _loadImageTile(self, imgpath .. "Titlebar/tbar_dropdwn_bkrgd.png")
 
@@ -326,233 +335,24 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		imgpath .. "Popup_Menu/button_cm_l_press.png",
 	})
 	
-	local keyTopLeft = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_tl.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_t.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_l.png",
-	})
+	-- keyboard: separate rounded glass keys; the gaps are transparent margins of the tiles,
+	-- so every key position (topLeft, middle, ...) uses the same 9-patch
+	local function _modernTile(name)
+		local p = imgpath .. "Modern/" .. name
+		return _loadTile(self, {
+			p .. ".png", p .. "_tl.png", p .. "_t.png", p .. "_tr.png", p .. "_r.png",
+			p .. "_br.png", p .. "_b.png", p .. "_bl.png", p .. "_l.png",
+		})
+	end
 
-	local keyTopLeftPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_n_button_press.png",
-		imgpath .. "Buttons/keybrd_nw_button_press_tl.png",
-		imgpath .. "Buttons/keybrd_n_button_press_t.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Buttons/keybrd_nw_button_press_l.png",
-	})
+	local keyTile            = _modernTile("key")
+	local keyTileAction      = _modernTile("key_action")
+	local keyTilePressed     = _modernTile("key_press")
+	local keyTileDone        = _modernTile("key_done")
+	local keyTileDonePressed = _modernTile("key_done_press")
+	local textFieldTile      = _modernTile("field")
 
-	local keyTop = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_t_wvert.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyTopPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_n_button_press.png",
-		nil,
-		imgpath .. "Buttons/keybrd_n_button_press_t.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyTopRight = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_t_wvert.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_tr.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_r.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyTopRightPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_n_button_press.png",
-		nil,
-		imgpath .. "Buttons/keybrd_n_button_press_t.png",
-		imgpath .. "Buttons/keybrd_ne_button_press_tr.png",
-		imgpath .. "Buttons/keybrd_ne_button_press_r.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyLeft = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardLeftEdge.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_l.png",
-	})
-
-	local keyLeftPressed = _loadTile(self, {
-		imgpath .. "Buttons/keyboard_button_press.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Buttons/keyboard_button_press.png",
-	})
-
-	local keyMiddle = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyMiddlePressed = _loadTile(self, {
-		imgpath .. "Buttons/keyboard_button_press.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local sliderButtonPressed = _loadTile(self, {
-		imgpath .. "Buttons/keyboard_button_press.png",
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyRight = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardRightEdge.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_r.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyRightPressed = _loadTile(self, {
-		imgpath .. "Buttons/keyboard_button_press.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Buttons/keyboard_button_press.png",
-		nil,
-		nil,
-		nil,
-		nil,
-	})
-
-	local keyBottomLeft = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardLeftEdge.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_b.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_bl.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_l.png",
-	})
-
-	local keyBottomLeftPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_s_button_press.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardLeftEdge.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Buttons/keybrd_s_button_press_b.png",
-		imgpath .. "Buttons/keybrd_sw_button_press_bl.png",
-		imgpath .. "Buttons/keybrd_sw_button_press_l.png",
-	})
-
-	local keyBottom = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_b_wvert.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyBottomPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_s_button_press.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		nil,
-		nil,
-		nil,
-		imgpath .. "Buttons/keybrd_s_button_press_b.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyBottomRight = _loadTile(self, {
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardRightEdge.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_r.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_br.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_bkgrd_b_wvert.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
-
-	local keyBottomRightPressed = _loadTile(self, {
-		imgpath .. "Buttons/keybrd_s_button_press.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_hort.png",
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboardRightEdge.png",
-		imgpath .. "Buttons/keybrd_se_button_press_r.png",
-		imgpath .. "Buttons/keybrd_se_button_press_br.png",
-		imgpath .. "Buttons/keybrd_s_button_press_b.png",
-		nil,
-		imgpath .. "Text_Entry/Keyboard_Touch/keyboard_divider_vert.png",
-	})
+	local sliderButtonPressed = _loadImageTile(self, imgpath .. "Buttons/keyboard_button_press.png")
 
 	local titleBox                =
 		_loadTile(self, {
@@ -566,19 +366,6 @@ function skin(self, s, reload, useDefaultSize, w, h)
 				 nil,
 				 nil,
 		})
-
-	local textinputBackground     = 
-		_loadTile(self, {
-				 imgpath .. "Text_Entry/Keyboard_Touch/titlebar_box.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_tl.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_t.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_tr.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_r.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_br.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_b.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_bl.png",
-				 imgpath .. "Text_Entry/Keyboard_Touch/text_entry_titlebar_box_l.png",
-				})
 
 	local pressedTitlebarButtonBox =
 		_loadTile(self, {
@@ -691,8 +478,8 @@ function skin(self, s, reload, useDefaultSize, w, h)
 
 	local CM_MENU_HEIGHT = 45
 
-	local TEXTINPUT_FONT_SIZE = 60
-	local TEXTINPUT_SELECTED_FONT_SIZE = 68
+	local TEXTINPUT_FONT_SIZE = 32
+	local TEXTINPUT_SELECTED_FONT_SIZE = 36
 
 	local HELP_FONT_SIZE = 18
 	local UPDATE_SUBTEXT_SIZE = 20
@@ -1138,98 +925,75 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	s.textinput = {
 		h = 72,
 		padding = { 24, 0, 24, 0 },
-		font = _boldfont(TEXTINPUT_FONT_SIZE),
-		cursorFont = _boldfont(TEXTINPUT_SELECTED_FONT_SIZE),
-		wheelFont = _boldfont(TEXTINPUT_FONT_SIZE),
-		charHeight = TEXTINPUT_SELECTED_FONT_SIZE,
-		fg = TEXT_COLOR_BLACK,
-		charOffsetY = 32,
+		font = _font(TEXTINPUT_FONT_SIZE),
+		cursorFont = _font(TEXTINPUT_SELECTED_FONT_SIZE),
+		wheelFont = _font(TEXTINPUT_FONT_SIZE),
+		charHeight = 32,                -- cursor height (cap height to descender)
+		fg = TEXT_COLOR,
+		charOffsetY = 15,
+		-- no "scroll wheel" letters above / below the cursor (touch only):
+		-- jive_textinput.c draws (h / 2) / wheelCharHeight of them
+		wheelCharHeight = 1000,
 		wh = { 0x55, 0x55, 0x55 },
 		cursorImg = textinputCursor,
 	}
 
-	-- keyboard
+	-- keyboard: iOS-like separate glass keys. Jivelite assigns position styles
+	-- (key_topLeft, key_middle, ...) per key; with free-standing keys they all look the same,
+	-- only "action" keys (shift, 123, arrows) are darker and "done" is white.
 	s.keyboard = {
 		w = WH_FILL,
 		h = WH_FILL,
-		border = { 8, 6, 8, 0 },
-		padding = { 2, 0, 2, 0 },
+		border = { 5, 4, 5, 4 },
+		padding = { 0, 0, 0, 0 },
 	}
 
 	s.keyboard_textinput = {
-		bgImg = textinputBackground,
+		bgImg = textFieldTile,
 		w = WH_FILL,
 		order = { "textinput", "backspace" },
-		border = 0,
+		border = { 5, 4, 5, 0 },
 		textinput = {
 			padding = { 16, 0, 0, 4 },
 		},
 	}
 
 	s.keyboard.key = {
-        	font = _boldfont(48),
-        	fg = { 0xDC, 0xDC, 0xDC },
-        	align = 'center',
-		bgImg = keyMiddle,
+		font = _font(36),
+		fg = TEXT_COLOR,
+		align = 'center',
+		bgImg = keyTile,
 	}
 
-	s.keyboard.key_topLeft     = _uses(s.keyboard.key, { bgImg = keyTopLeft })
-	s.keyboard.key_top         = _uses(s.keyboard.key, { bgImg = keyTop })
-	s.keyboard.key_topRight    = _uses(s.keyboard.key, { bgImg = keyTopRight })
-	s.keyboard.key_left        = _uses(s.keyboard.key, { bgImg = keyLeft })
-	s.keyboard.key_middle      = _uses(s.keyboard.key, { bgImg = keyMiddle })
-	s.keyboard.key_right       = _uses(s.keyboard.key, { bgImg = keyRight })
-	s.keyboard.key_bottomLeft  = _uses(s.keyboard.key, { bgImg = keyBottomLeft })
-	s.keyboard.key_bottom      = _uses(s.keyboard.key, { bgImg = keyBottom })
-	s.keyboard.key_bottomRight = _uses(s.keyboard.key, { bgImg = keyBottomRight })
+	for _, pos in ipairs({ "topLeft", "top", "topRight", "left", "middle", "right",
+			"bottomLeft", "bottom", "bottomRight" }) do
+		s.keyboard["key_" .. pos] = _uses(s.keyboard.key)
+		s.keyboard["spacer_" .. pos] = { bgImg = false }
+	end
 
-	-- styles for keys that use smaller font 
-	s.keyboard.key_bottom_small      = _uses(s.keyboard.key_bottom, { font = _boldfont(36) } )
-	s.keyboard.key_bottomRight_small = _uses(s.keyboard.key_bottomRight, { 
-			font = _boldfont(36), 
-			fg = TEXT_COLOR,
-	} )
-	s.keyboard.key_bottomLeft_small  = _uses(s.keyboard.key_bottomLeft, { font = _boldfont(36) } )
-	s.keyboard.key_left_small        = _uses(s.keyboard.key_left, { font = _boldfont(36) } )
+	-- smaller font = function keys ("123-&", "abc", ...) except the space bar
+	local actionKey = { font = _font(26), bgImg = keyTileAction }
+	s.keyboard.key_bottom_small      = _uses(s.keyboard.key, { font = _font(26) })
+	s.keyboard.key_bottomRight_small = _uses(s.keyboard.key, actionKey)
+	s.keyboard.key_bottomLeft_small  = _uses(s.keyboard.key, actionKey)
+	s.keyboard.key_left_small        = _uses(s.keyboard.key, actionKey)
 
-
-	s.keyboard.spacer_topLeft     = _uses(s.keyboard.key_topLeft)
-	s.keyboard.spacer_top         = _uses(s.keyboard.key_top)
-	s.keyboard.spacer_topRight    = _uses(s.keyboard.key_topRight)
-	s.keyboard.spacer_left        = _uses(s.keyboard.key_left)
-	s.keyboard.spacer_middle      = _uses(s.keyboard.key_middle)
-	s.keyboard.spacer_right       = _uses(s.keyboard.key_right)
-	s.keyboard.spacer_bottomLeft  = _uses(s.keyboard.key_bottomLeft)
-	s.keyboard.spacer_bottom      = _uses(s.keyboard.key_bottom)
-	s.keyboard.spacer_bottomRight = _uses(s.keyboard.key_bottomRight)
-
-	s.keyboard.shiftOff = _uses(s.keyboard.key_left, {
-		img = _loadImage(self, "Icons/icon_shift_off.png"),
-		padding = { 1, 0, 0, 0 },
-	})
-	s.keyboard.shiftOn = _uses(s.keyboard.key_left, {
-		img = _loadImage(self, "Icons/icon_shift_on.png"),
-		padding = { 1, 0, 0, 0 },
-	})
-
-	s.keyboard.arrow_left_middle = _uses(s.keyboard.key_middle, {
-		img = _loadImage(self, "Icons/icon_arrow_left.png")
-	})
-	s.keyboard.arrow_right_right = _uses(s.keyboard.key_right, {
-		img = _loadImage(self, "Icons/icon_arrow_right.png")
-	})
-	s.keyboard.arrow_left_bottom = _uses(s.keyboard.key_bottom, {
-		img = _loadImage(self, "Icons/icon_arrow_left.png")
-	})
-	s.keyboard.arrow_right_bottom = _uses(s.keyboard.key_bottom, {
-		img = _loadImage(self, "Icons/icon_arrow_right.png")
-	})
-
+	local function _iconKey(icon)
+		return _uses(s.keyboard.key, { bgImg = keyTileAction, img = _loadImage(self, icon) })
+	end
+	s.keyboard.shiftOff           = _iconKey("Icons/icon_shift_off.png")
+	s.keyboard.shiftOn            = _iconKey("Icons/icon_shift_on.png")
+	s.keyboard.arrow_left_middle  = _iconKey("Icons/icon_arrow_left.png")
+	s.keyboard.arrow_right_right  = _iconKey("Icons/icon_arrow_right.png")
+	s.keyboard.arrow_left_bottom  = _iconKey("Icons/icon_arrow_left.png")
+	s.keyboard.arrow_right_bottom = _iconKey("Icons/icon_arrow_right.png")
 
 	s.keyboard.done = {
-		text = _uses(s.keyboard.key_bottomRight_small, {
+		text = _uses(s.keyboard.key, {
 			text = self:string("ENTER_SMALL"),
-			fg = ACCENT_COLOR,
+			font = _boldfont(26),
+			fg = TEXT_COLOR_BLACK,
+			bgImg = keyTileDone,
 			sh = { },
 			h = WH_FILL,
 			padding = { 0, 0, 0, 1 },
@@ -1237,121 +1001,55 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		icon = { hidden = 1 },
 	}
 
-	s.keyboard.doneDisabled =  _uses(s.keyboard.done, {
+	s.keyboard.doneDisabled = _uses(s.keyboard.done, {
 		text = {
-			fg = { 0x66, 0x66, 0x66 },
+			fg = TEXT_COLOR_3,
+			bgImg = keyTileAction,
 		}
 	})
 
-	s.keyboard.doneSpinny =  {
-                icon = _uses(s.keyboard.key_bottomRight, {
-			bgImg = keyBottomRight,
+	s.keyboard.doneSpinny = {
+		icon = _uses(s.keyboard.key, {
+			bgImg = keyTileAction,
 			hidden = 0,
-                        img = _loadImage(self, "Alerts/wifi_connecting_sm.png"),
+			img = _loadImage(self, "Alerts/wifi_connecting_sm.png"),
 			frameRate = 8,
 			frameWidth = 26,
-			w = WH_FILL, 
+			w = WH_FILL,
 			h = WH_FILL,
 			align = 'center',
 		}),
 		text = { hidden = 1, w = 0 },
-        }
-
+	}
 
 	s.keyboard.space = _uses(s.keyboard.key_bottom_small, {
-		bgImg = keyBottom,
 		text = self:string("SPACEBAR_SMALL"),
 	})
 
+	-- pressed: same look for every key, "done" darkens
 	s.keyboard.pressed = {
-		shiftOff = _uses(s.keyboard.shiftOff, {
-			bgImg = keyLeftPressed
-		}),
-		shiftOn = _uses(s.keyboard.shiftOn, {
-			bgImg = keyLeftPressed
-		}),
 		done = _uses(s.keyboard.done, {
-			bgImg = keyBottomRightPressed,
+			text = { bgImg = keyTileDonePressed },
 		}),
-		doneDisabled = _uses(s.keyboard.doneDisabled, {
-			-- disabled, not set
-		}),
-		doneSpinny = _uses(s.keyboard.doneSpinny, {
-			-- disabled, not set
-		}),
-		space = _uses(s.keyboard.space, {
-			bgImg = keyBottomPressed
-		}),
-		arrow_right_bottom = _uses(s.keyboard.arrow_right_bottom, {
-			bgImg = keyBottomPressed
-		}),
-		arrow_right_right = _uses(s.keyboard.arrow_right_right, {
-			bgImg = keyRightPressed
-		}),
-		arrow_left_bottom = _uses(s.keyboard.arrow_left_bottom, {
-			bgImg = keyBottomPressed
-		}),
-		arrow_left_middle = _uses(s.keyboard.arrow_left_middle, {
-			bgImg = keyMiddlePressed
-		}),
-		key = _uses(s.keyboard.key, {
-			bgImg = keyMiddlePressed
-		}),
-		key_topLeft     = _uses(s.keyboard.key_topLeft, {
-			bgImg = keyTopLeftPressed
-		}),
-		key_top         = _uses(s.keyboard.key_top, {
-			bgImg = keyTopPressed
-		}),
-		key_topRight    = _uses(s.keyboard.key_topRight, {
-			bgImg = keyTopRightPressed
-		}),
-		key_left        = _uses(s.keyboard.key_left, {
-			bgImg = keyLeftPressed
-		}),
-		key_middle      = _uses(s.keyboard.key_middle, {
-			bgImg = keyMiddlePressed
-		}),
-		key_right       = _uses(s.keyboard.key_right, {
-			bgImg = keyRightPressed
-		}),
-		key_bottomLeft  = _uses(s.keyboard.key_bottomLeft, {
-			bgImg = keyBottomLeftPressed
-		}),
-		key_bottom      = _uses(s.keyboard.key_bottom, {
-			bgImg = keyBottomPressed
-		}),
-		key_bottomRight = _uses(s.keyboard.key_bottomRight, {
-			bgImg = keyBottomRightPressed
-		}),
-		key_left_small  = _uses(s.keyboard.key_left_small, {
-			bgImg = keyLeftPressed
-		}),
-		key_bottomLeft_small  = _uses(s.keyboard.key_bottomLeft_small, {
-			bgImg = keyBottomLeftPressed
-		}),
-		key_bottom_small      = _uses(s.keyboard.key_bottom_small, {
-			bgImg = keyBottomPressed
-		}),
-		key_bottomRight_small = _uses(s.keyboard.key_bottomRight_small, {
-			bgImg = keyBottomRightPressed
-		}),
-
-		spacer_topLeft     = _uses(s.keyboard.spacer_topLeft),
-		spacer_top         = _uses(s.keyboard.spacer_top),
-		spacer_topRight    = _uses(s.keyboard.spacer_topRight),
-		spacer_left        = _uses(s.keyboard.spacer_left),
-		spacer_middle      = _uses(s.keyboard.spacer_middle),
-		spacer_right       = _uses(s.keyboard.spacer_right),
-		spacer_bottomLeft  = _uses(s.keyboard.spacer_bottomLeft),
-		spacer_bottom      = _uses(s.keyboard.spacer_bottom),
-		spacer_bottomRight = _uses(s.keyboard.spacer_bottomRight),
+		doneDisabled = _uses(s.keyboard.doneDisabled),
+		doneSpinny = _uses(s.keyboard.doneSpinny),
 	}
+	for name, style in pairs(s.keyboard) do
+		if type(style) == "table" and (name:find("^key") or name:find("^shift") or name:find("^arrow")
+				or name == "space") then
+			s.keyboard.pressed[name] = _uses(style, { bgImg = keyTilePressed })
+		end
+	end
+	for _, pos in ipairs({ "topLeft", "top", "topRight", "left", "middle", "right",
+			"bottomLeft", "bottom", "bottomRight" }) do
+		s.keyboard.pressed["spacer_" .. pos] = _uses(s.keyboard["spacer_" .. pos])
+	end
 
 	local _timeFirstColumnX12h = 218
 	local _timeFirstColumnX24h = 280
 
 	s.time_input_background_12h = {
+		zOrder = -3,           -- below the selection band and the digits
 		w = WH_FILL,
 		h = screenHeight - TITLE_HEIGHT,
 		position = LAYOUT_NONE,
@@ -1361,6 +1059,7 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	}
 
 	s.time_input_background_24h = {
+		zOrder = -3,           -- below the selection band and the digits
 		w = WH_FILL,
 		h = screenHeight - TITLE_HEIGHT,
 		position = LAYOUT_NONE,
@@ -1370,21 +1069,78 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	}
 
 	s.time_input_menu_box_12h = {
+		zOrder = -2,           -- selection band: below the digits
 		position = LAYOUT_NONE,
 		img = _loadImage(self, "Multi_Character_Entry/menu_box_fixed.png"),
 		w = 370,
 		h = 80,
 		x = 216,
-		y = 228,
+		y = 218,
 	}
 	s.time_input_menu_box_24h = _uses(s.time_input_menu_box_12h, {
-		-- img = _loadImage(self, "UNOFFICIAL/menu_box_fixed_2c.png"),
+		img = _loadImage(self, "Multi_Character_Entry/menu_box_fixed_2c.png"),
 		w = 242,
 		x = 278,
-	
+
 	})
 
 	-- time input window
+	-- clock screensaver (GlassClock.lua): time + date centred on the blurred cover
+	s.glass_clock = {
+		bgImg = Tile:loadImage(imgpath .. "Modern/wall.png"),
+		background = {
+			zOrder = -2,
+			position = LAYOUT_NONE,
+			x = 0, y = 0, w = screenWidth, h = screenHeight,
+		},
+		dim = {
+			zOrder = -1,
+			position = LAYOUT_NONE,
+			x = 0, y = 0, w = screenWidth, h = screenHeight,
+			bgImg = Tile:fillColor(0x00000078),
+		},
+		time = {
+			position = LAYOUT_NONE,
+			x = 0, y = 110, w = screenWidth, h = 200,
+			align = "center",
+			font = _lightfont(190),
+			fg = TEXT_COLOR,
+		},
+		ampm = {
+			position = LAYOUT_NONE,
+			x = 0, y = 300, w = screenWidth, h = 30,
+			align = "center",
+			font = _boldfont(22),
+			fg = TEXT_COLOR_2,
+		},
+		date = {
+			position = LAYOUT_NONE,
+			x = 0, y = 330, w = screenWidth, h = 44,
+			align = "center",
+			font = _font(30),
+			fg = TEXT_COLOR_2,
+		},
+		alarm = {
+			position = LAYOUT_NONE,
+			x = screenWidth - 58, y = 20, w = 34, h = 34,
+			img = _loadImage(self, "Icons/icon_alarm.png"),
+		},
+		alarm_off = {
+			position = LAYOUT_NONE,
+			x = screenWidth - 58, y = 20, w = 34, h = 34,
+			img = false,
+		},
+	}
+
+	-- fade over the wheels, added by Artwork.lua (Window.show hook); draws above the digits
+	s.time_input_fade = {
+		zOrder = 10,
+		position = LAYOUT_NONE,
+		img = _loadImage(self, "Multi_Character_Entry/time_fade.png"),
+		x = 0,
+		y = TITLE_HEIGHT,
+	}
+
 	s.input_time_12h = _uses(s.window)
 	s.input_time_12h.hour = _uses(s.menu, {
 		w = 100,
@@ -1399,9 +1155,9 @@ function skin(self, s, reload, useDefaultSize, w, h)
 			order = { 'text' },
 			text = {
 				align = 'right',
-				font = _boldfont(45),
+				font = _font(42),
 				padding = { 2, 4, 8, 0 },
-				fg = TEXT_COLOR_2,
+				fg = TEXT_COLOR,
 				sh = { },
 			},
 		},
@@ -2360,10 +2116,11 @@ function skin(self, s, reload, useDefaultSize, w, h)
 			text = string,
 		}
 
+		attr.font = _boldfont(18)
 		s[name].text = _uses(_button.text, attr)
-		s[name].w = 65
+		s[name].w = 104
 		s.pressed[name].text = _uses(_pressed_button.text, attr)
-		s.pressed[name].w = 65
+		s.pressed[name].w = 104
 	end
 
 
@@ -2402,9 +2159,9 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		w = 96,
 		h = 66,
 		padding = { 14, 0, 0, 0 },
-		border = { 0, 2, 9, 5}, 
+		border = { 0, 3, 3, 3 },
 		img = _loadImage(self, "Icons/icon_delete_tch_text_entry.png"),
-		bgImg = deleteKeyBackground,
+		bgImg = false,
 	}
 	s.pressed.button_keyboard_back = _uses(s.button_keyboard_back, {
                 bgImg = deleteKeyPressedBackground,

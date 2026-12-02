@@ -341,8 +341,77 @@ def toolbars():
                   "icon_toolbar_brightness_down": "brightness_5", "icon_toolbar_brightness_up": "brightness_7"}.items():
         Draw(48, 48).glyph(g, 28, TEXT).save(f"Icons/{fn}.png")
         Draw(48, 48).glyph(g, 28, TEXT_3).save(f"Icons/{fn}_dis.png")
-    # generic rounded pressed highlight (keyboard + slider buttons)
+    # generic rounded pressed highlight (slider buttons)
     Draw(48, 48).rrect(2, 2, 44, 44, 12, SURFACE_2).save("Buttons/keyboard_button_press.png")
+
+
+# ---- on-screen keyboard -------------------------------------------------------------
+KEY_GAP = 3        # transparent margin per side -> 6px between neighbouring keys
+KEY_R = 10
+
+
+def keyboard():
+    """Separate rounded glass keys (iOS-like). Every key position uses the same 9-patch; the
+    gaps between keys come from the transparent margin of the tiles."""
+    def key(fill, edge=GLASS_EDGE):
+        return lambda d: glass_rrect(d, KEY_GAP, KEY_GAP, 48 - 2 * KEY_GAP, 48 - 2 * KEY_GAP, KEY_R, fill, edge)
+
+    c = KEY_GAP + KEY_R + 1
+    nine_patch("Modern/key", 48, 48, key((255, 255, 255, 40)), c)              # letters, space
+    nine_patch("Modern/key_action", 48, 48, key((255, 255, 255, 16)), c)       # shift, 123, arrows
+    nine_patch("Modern/key_press", 48, 48, key((255, 255, 255, 96)), c)
+    nine_patch("Modern/key_done", 48, 48, key(ACCENT, ACCENT), c)              # "done": white
+    nine_patch("Modern/key_done_press", 48, 48, key(ACCENT_DARK, ACCENT_DARK), c)
+
+    # text field
+    nine_patch("Modern/field", 48, 48,
+               lambda d: glass_rrect(d, KEY_GAP, KEY_GAP, 42, 42, 12, (255, 255, 255, 30)), c + 2)
+    Draw(2, 24).rect(0, 0, 2, 24, ACCENT).save("Text_Entry/Keyboard_Touch/tch_cursor.png")
+
+    # delete key
+    glass = lambda fill: (lambda d: glass_rrect(d, KEY_GAP, KEY_GAP, 96 - 2 * KEY_GAP, 66 - 2 * KEY_GAP, 12, fill))
+    # (sits inside the text field: no background, only a highlight while pressed)
+    d = Draw(96, 66)
+    glass((255, 255, 255, 60))(d)
+    d.save("Buttons/button_delete_text_entry_press.png")
+    Draw(68, 38).glyph("backspace", 36, TEXT).save("Icons/icon_delete_tch_text_entry.png")
+
+    Draw(44, 44).glyph("shift", 40, TEXT).save("Icons/icon_shift_off.png")
+    Draw(44, 44).glyph("shift", 40, TEXT, filled=True).save("Icons/icon_shift_on.png")
+    Draw(44, 44).glyph("chevron_left", 42, TEXT).save("Icons/icon_arrow_left.png")
+    Draw(44, 44).glyph("chevron_right", 42, TEXT).save("Icons/icon_arrow_right.png")
+
+
+# ---- time picker (alarm) ---------------------------------------------------------------
+# Geometry must match GlassSkinApplet.lua (s.input_time_* / s.time_input_*): columns start at
+# x=218 (12h: hour, minute, AM/PM) or x=280 (24h: hour, minute), rows are 80px.
+PICKER_H = H - TITLE_H                   # background images cover everything below the title
+PICKER_SEL_H = 80
+
+
+def time_picker():
+    """iOS-like wheel: one glass card per layout + a brighter selection band."""
+    for name, x0, x1 in (("tch_multi_char_bkgrd_3c", 200, 600), ("tch_multi_char_bkgrd_2c", 262, 536)):
+        d = Draw(W, PICKER_H)
+        glass_rrect(d, x0, 12, x1 - x0, PICKER_H - 24, 24, (255, 255, 255, 12))
+        d.save(f"Multi_Character_Entry/{name}.png")
+    for name, w in (("menu_box_fixed", 370), ("menu_box_fixed_2c", 242)):
+        d = Draw(w, PICKER_SEL_H)
+        glass_rrect(d, 0, 0, w, PICKER_SEL_H, 16, (255, 255, 255, 34), (255, 255, 255, 56))
+        d.save(f"Multi_Character_Entry/{name}.png")
+
+    # fade above the digits: rows fade out with their distance from the selection band
+    # (Jivelite shows no "selected" style in touch mode, so this is what marks the band)
+    band_top, band_bot = 218 - TITLE_H, 218 - TITLE_H + PICKER_SEL_H
+    fade = Image.new("RGBA", (W, PICKER_H), CLEAR)
+    px = fade.load()
+    for y in range(PICKER_H):
+        dist = band_top - y if y < band_top else (y - band_bot if y >= band_bot else 0)
+        t = min(1.0, max(0, dist) / 150)
+        a = int(215 * (t ** 0.8))
+        for x in range(W):
+            px[x, y] = (BG[0], BG[1], BG[2], a)
+    save(fade, "Multi_Character_Entry/time_fade.png")
 
 
 # ---- now playing controls ---------------------------------------------------------
@@ -477,6 +546,13 @@ def popups():
         d.text(f"{mins} min", 22, TEXT, cy=112)
         d.save(f"Icons/icon_popup_box_sleep_{mins}.png")
 
+    # alarm popup header (SlimBrowser alarm preview)
+    Draw(34, 34).glyph("alarm", 30, TEXT, filled=True).save("Icons/icon_alarm.png")
+    # image viewer: placeholder while a photo loads
+    d = Draw(244, 132)
+    glass_rrect(d, 0, 0, 244, 132, 20, SURFACE)
+    d.glyph("photo_library", 56, TEXT_2).save("Icons/image_viewer_loading.png")
+
 
 # ---- spinners ----------------------------------------------------------------------
 def spinners():
@@ -531,6 +607,8 @@ def main():
     lists()
     sliders()
     toolbars()
+    keyboard()
+    time_picker()
     nowplaying()
     home_icons()
     popups()

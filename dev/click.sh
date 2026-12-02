@@ -4,5 +4,6 @@ cd "$(dirname "$0")"
 if [ "$1" = "key" ]; then
   docker compose exec -T "${SVC:-jivelite}" xdotool key "$2"
 else
-  docker compose exec -T "${SVC:-jivelite}" xdotool mousemove "$1" "$2" click 1
+  # press and release separately: a zero-length click is sometimes missed by jivelite
+  docker compose exec -T "${SVC:-jivelite}" sh -c "xdotool mousemove --sync $1 $2 mousedown 1; sleep 0.08; xdotool mouseup 1"
 fi

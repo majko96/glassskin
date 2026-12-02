@@ -8,7 +8,8 @@ images nobody references.
 Kept even when not referenced literally:
   * Clocks/**          - used by Jivelite's Clock screensaver via applets/<skin>/images/Clocks
   * Modern/**          - generated, file names are composed at runtime
-  * IconsResized/*     - generated, names composed with skinSuffix / SERVER_ICON_MAP
+  * IconsResized/*_touch.png, *_<size>.png
+                       - generated, names composed with skinSuffix ("touch") / SERVER_ICON_MAP
 """
 from __future__ import annotations
 
@@ -19,7 +20,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIN = ROOT / "GlassSkin"
 IMG = SKIN / "images"
-KEEP_DIRS = ("Clocks/", "Modern/", "IconsResized/")
+KEEP_DIRS = ("Clocks/", "Modern/")
+KEEP_RE = re.compile(r"^IconsResized/.+_(touch|\d+)\.png$")
 
 
 def referenced() -> set[str]:
@@ -35,7 +37,7 @@ def main() -> int:
     existing = {p.relative_to(IMG).as_posix() for p in IMG.rglob("*.png")}
 
     missing = sorted(r for r in refs if r not in existing)
-    unused = sorted(e for e in existing if e not in refs and not e.startswith(KEEP_DIRS))
+    unused = sorted(e for e in existing if e not in refs and not e.startswith(KEEP_DIRS) and not KEEP_RE.match(e))
 
     for m in missing:
         print(f"MISSING  {m}")

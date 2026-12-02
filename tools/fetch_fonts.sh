@@ -14,7 +14,7 @@ curl -sfL -o "$SRC/MaterialSymbolsRounded.codepoints" "$MS/MaterialSymbolsRounde
 curl -sfL -o "$SRC/Roboto-VF.ttf"  "https://github.com/google/fonts/raw/main/ofl/roboto/Roboto%5Bwdth,wght%5D.ttf"
 curl -sfL -o GlassSkin/fonts/OFL-Roboto.txt "https://github.com/google/fonts/raw/main/ofl/roboto/OFL.txt"
 
-for w in 400:Regular 500:Medium 700:Bold; do
+for w in 300:Light 400:Regular 500:Medium 700:Bold; do
     .venv/bin/fonttools varLib.instancer -q "$SRC/Roboto-VF.ttf" "wght=${w%%:*}" wdth=100 \
         -o "GlassSkin/fonts/Roboto-${w##*:}.ttf" --static
 done
