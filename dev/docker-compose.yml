@@ -1,0 +1,47 @@
+name: jivelite-dev
+
+services:
+  lms:
+    image: lmscommunity/lyrionmusicserver:latest
+    environment:
+      - HTTP_PORT=9000
+    volumes:
+      - ./data/lms-config:/config
+      - ./data/music:/music:ro
+    ports:
+      - "9000:9000"   # LMS web UI: http://localhost:9000
+
+  jivelite:
+    build: .
+    image: jivelite-dev
+    depends_on: [lms]
+    environment:
+      - LMS_HOST=lms
+    volumes:
+      # skin under development, mounted live (restart jivelite to reload)
+      - ../GlassSkin:/root/.jivelite/userpath/applets/GlassSkin:ro
+      # persist jivelite settings (selected skin, server, ...)
+      - ./data/jivelite-settings:/root/.jivelite/userpath/settings
+    ports:
+      - "6080:6080"   # noVNC: http://localhost:6080/vnc.html?autoconnect=1&resize=off
+
+  # --- Applet Installer end-to-end test (docker compose --profile installer-test up -d) ---
+  # serves dist/ (scripts/package.py --base-url http://repo:8000) to LMS and jivelite
+  repo:
+    profiles: [installer-test]
+    image: python:3.12-slim
+    command: python -m http.server 8000 --directory /dist
+    volumes:
+      - ../dist:/dist:ro
+
+  # jivelite WITHOUT the mounted skin: installs GlassSkin via Settings > Advanced > Applet Installer
+  jivelite-clean:
+    profiles: [installer-test]
+    image: jivelite-dev
+    depends_on: [lms, repo]
+    environment:
+      - LMS_HOST=lms
+    volumes:
+      - ./data/jivelite-clean:/root/.jivelite/userpath
+    ports:
+      - "6081:6080"   # http://localhost:6081/vnc.html?autoconnect=1&resize=off

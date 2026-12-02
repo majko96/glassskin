@@ -1,0 +1,116 @@
+# GlassSkin for Jivelite
+
+A modern, Apple Music–inspired touch skin for [Jivelite](https://github.com/ralph-irving/jivelite),
+designed for 800×480 displays such as the official Raspberry Pi 7" touchscreen on
+[piCorePlayer](https://www.picoreplayer.org/).
+
+- blurred album cover as the background of *Now Playing* **and** of all menus / lists
+- rounded artwork everywhere (Now Playing cover, list thumbnails, radio station logos)
+- glass buttons and icon tiles, white accent, Roboto typography, Material Symbols icons
+- *Now Playing* with large cover, transport controls and a volume slider on screen
+- works with stock Jivelite – no C changes, no rebuild
+
+> Status: **beta**. Tested in the Docker environment below; testing on real Raspberry Pi
+> hardware is in progress.
+
+## Install
+
+### Applet Installer (recommended)
+
+1. In the web UI of your Lyrion Music Server (`http://<lms>:9000`): *Settings → Plugins*,
+   add this URL to **Additional Repositories** and apply:
+
+   ```
+   https://github.com/majko96/glassskin/releases/latest/download/repo.xml
+   ```
+2. On the Jivelite screen: *Settings → Advanced → Applet Installer → Glass Skin (800x480) → Install*.
+3. *Home → Quit* to restart Jivelite (the first start unpacks the graphics).
+4. *Settings → Screen → Select Skin → Glass (800x480)* and confirm **Keep this skin** right away.
+5. piCorePlayer only: make a backup in the piCorePlayer web UI, otherwise the skin is lost on reboot.
+
+### piCorePlayer (manual, via SSH)
+
+```bash
+scripts/deploy.sh <pcp-ip-address>
+```
+
+Copies the applet to `/home/tc/.jivelite/userpath/applets/GlassSkin`, makes it persistent
+(`filetool.sh -b`) and restarts Jivelite. Then on the touchscreen:
+*Settings → Screen → Skin → Glass (800x480)*.
+
+### Any Jivelite
+
+Copy the `GlassSkin/` folder to `~/.jivelite/userpath/applets/` and restart Jivelite.
+
+## How it works
+
+Jivelite (SDL 1.2) has no blur, no image masks and no API to read pixels. GlassSkin works
+around that in Lua only:
+
+| Effect | Technique | Code |
+|---|---|---|
+| blurred background | `Surface:shrink()` (box average) + smooth `zoom()`, a few passes | `Artwork.lua` `_blur` |
+| rounded artwork | background pixels under the corners read via `saveBMP` + a small BMP parser, corners repainted anti-aliased | `Artwork.lua` `_drawRoundedArtwork` |
+| rounded thumbnails | thumbnail rebuilt pixel by pixel into an RGBA surface (cached) | `Artwork.lua` `_roundThumb` |
+| radio logos | fitted onto an opaque square tile before rounding / blurring | `Artwork.lua` `_normalizeArtwork` |
+| volume row on Now Playing | second row inside the single `npcontrols` group via borders and 16-bit wrap-around in `jive_group.c` | `GlassSkinApplet.lua` `_row2Border` |
+
+To get there, three Jivelite functions are wrapped: `Icon.setValue`, `SlimServer.fetchArtwork`
+and `Window.show`. Every wrapper checks that GlassSkin is the active skin and falls back to the
+original behaviour on any error.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `GlassSkin/` | the applet (this is what gets installed) |
+| `GlassSkin/GlassSkinApplet.lua` | styles / layout (structure derived from JogglerSkin) |
+| `GlassSkin/Artwork.lua` | runtime effects (blur, rounding, icon replacement) |
+| `GlassSkin/Tokens.lua` | design tokens – **generated** |
+| `GlassSkin/images/` | graphics – **generated** (except `Clocks/`, used by the Clock screensaver) |
+| `tools/generate_assets.py` | renders all graphics and `Tokens.lua` from the design tokens |
+| `tools/check_assets.py` | verifies every referenced image exists (`--prune` removes unused ones) |
+| `tools/fetch_fonts.sh` | downloads source fonts (Roboto, Material Symbols) |
+| `dev/` | local test environment (Docker) |
+| `scripts/deploy.sh` | install to a piCorePlayer over SSH |
+| `scripts/package.py` | builds the Applet Installer package + `repo.xml` into `dist/` |
+
+## Development
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install pillow fonttools
+tools/fetch_fonts.sh
+.venv/bin/python tools/generate_assets.py
+.venv/bin/python tools/check_assets.py
+```
+
+Design changes (colours, sizes) go into the token section at the top of
+`tools/generate_assets.py`; never edit the PNGs or `Tokens.lua` by hand.
+
+### Local test environment
+
+Runs Jivelite (built from source) on a virtual 800×480 display, a Lyrion Music Server with a
+generated test library and a headless squeezelite player:
+
+```bash
+cd dev
+docker compose up -d --build
+open "http://localhost:6080/vnc.html?autoconnect=1&resize=off"   # the "touchscreen"
+open http://localhost:9000                                         # LMS web UI
+```
+
+- test music: see the header of `dev/make_test_music.py`
+- reload after changes: `dev/restart.sh`
+- screenshot / click: `dev/shot.sh <name>`, `dev/click.sh <x> <y>`
+
+## Known limitations
+
+- 800×480 only.
+- The visualizer and "text only" Now Playing views are not offered.
+- The search keyboard still uses the original JogglerSkin graphics.
+- After Jivelite starts, the background is neutral until the first cover has been processed.
+
+## License
+
+BSD (see `LICENSE`), derived from JogglerSkin / Jivelite. Roboto: SIL OFL 1.1.
+Icons rendered from Material Symbols: Apache 2.0.

@@ -1,0 +1,10 @@
+.venv/
+.DS_Store
+.idea/
+__pycache__/
+# downloaded by tools/fetch_fonts.sh
+tools/fonts-src/
+# local test environment data / screenshots
+dev/data/
+dev/shots/
+dist/
