@@ -8,3 +8,5 @@ tools/fonts-src/
 dev/data/
 dev/shots/
 dist/
+# local-only: plain-HTTP mirror deployed on my own host
+server/

@@ -17,16 +17,46 @@ designed for 800×480 displays such as the official Raspberry Pi 7" touchscreen 
 
 ### Applet Installer (recommended)
 
-1. In the web UI of your Lyrion Music Server (`http://<lms>:9000`): *Settings → Plugins*,
-   add this URL to **Additional Repositories** and apply:
+Requirements: Jivelite connected to a Lyrion Music Server (LMS); the player needs internet access.
 
-   ```
-   https://github.com/majko96/glassskin/releases/latest/download/repo.xml
-   ```
-2. On the Jivelite screen: *Settings → Advanced → Applet Installer → Glass Skin (800x480) → Install*.
-3. *Home → Quit* to restart Jivelite (the first start unpacks the graphics).
-4. *Settings → Screen → Select Skin → Glass (800x480)* and confirm **Keep this skin** right away.
-5. piCorePlayer only: make a backup in the piCorePlayer web UI, otherwise the skin is lost on reboot.
+**1. Add the repository to LMS** (once)
+
+Open the LMS web UI in a browser (`http://<lms-ip>:9000`), go to *Settings → Plugins*, paste this
+URL into **Additional Repositories** at the bottom of the page and click *Apply*:
+
+```
+https://github.com/majko96/glassskin/releases/latest/download/repo.xml
+```
+
+**2. Install the skin** (on the Jivelite touchscreen)
+
+*Settings → Advanced → Applet Installer → Glass Skin (800x480) → Install*
+
+**3. Restart Jivelite**
+
+*Home → Quit*. Jivelite starts again (on piCorePlayer automatically); the first start unpacks the
+graphics, so it may take a few seconds longer.
+
+**4. Select the skin**
+
+*Settings → Screen → Select Skin → Glass (800x480)*, then tap **Keep this skin** immediately –
+the confirmation reverts to the previous skin after a few seconds.
+
+**5. Save (piCorePlayer only – important)**
+
+piCorePlayer runs from RAM: without a backup the skin and the skin choice are lost on the next
+reboot. On the touchscreen:
+
+*Settings → piCorePlayer → Save Settings to SD Card*
+
+(alternatively *Backup* in the piCorePlayer web UI, or `pcp bu` over SSH). Reboot once to check
+that the skin is still selected.
+
+**Updating:** *Settings → Advanced → Applet Installer* shows new versions; install, *Quit*, and on
+piCorePlayer save to SD card again.
+
+**Uninstall:** select another skin, then remove the applet in the Applet Installer (or delete
+`~/.jivelite/userpath/applets/GlassSkin`), and on piCorePlayer save to SD card.
 
 ### piCorePlayer (manual, via SSH)
 
