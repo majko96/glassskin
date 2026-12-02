@@ -57,7 +57,7 @@ function M.install(skinId)
 	local origLayout = Keyboard._layout
 	Keyboard._layout = function(self, ...)
 		local r = origLayout(self, ...)
-		if jiveMain:getSelectedSkin() == skinId then
+		if (jiveMain:getSelectedSkin() or ""):find("^" .. skinId) then
 			local ok, err = pcall(_stretchRows, self)
 			if not ok then
 				log:warn("keyboard layout failed: ", err)

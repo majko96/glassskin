@@ -52,6 +52,7 @@ local Artwork                = require("applets.GlassSkin.Artwork")
 local KeyboardLayout         = require("applets.GlassSkin.KeyboardLayout")
 local GlassClock             = require("applets.GlassSkin.GlassClock")
 local Tokens                 = require("applets.GlassSkin.Tokens")
+local System                 = require("jive.System")
 
 local EVENT_ACTION           = jive.ui.EVENT_ACTION
 local EVENT_CONSUME          = jive.ui.EVENT_CONSUME
@@ -135,8 +136,23 @@ function param(self)
 	}
 end
 
+-- the root home window is "home_grid" with skin GlassSkinGrid, "home_menu" otherwise
+local function _setRootHomeStyle(style)
+	local root = jiveMain and jiveMain.window
+	if root and root:getStyle() ~= style then
+		root:setStyle(style)
+	end
+end
+
+-- remembers which file every loaded image came from (the grid home swaps icons by file name)
+local _imageFiles = setmetatable({}, { __mode = "k" })
+
 local function _loadImage(self, file)
-	return Surface:loadImage(imgpath .. file)
+	local img = Surface:loadImage(imgpath .. file)
+	if img then
+		_imageFiles[img] = file
+	end
+	return img
 end
 
 
@@ -1075,7 +1091,7 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		w = 370,
 		h = 80,
 		x = 216,
-		y = 218,
+		y = TITLE_HEIGHT + 12 + 2 * 80,      -- middle row of the wheel
 	}
 	s.time_input_menu_box_24h = _uses(s.time_input_menu_box_12h, {
 		img = _loadImage(self, "Multi_Character_Entry/menu_box_fixed_2c.png"),
@@ -1136,20 +1152,23 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	s.time_input_fade = {
 		zOrder = 10,
 		position = LAYOUT_NONE,
-		img = _loadImage(self, "Multi_Character_Entry/time_fade.png"),
+		img = _loadImage(self, "Multi_Character_Entry/time_fade_3c.png"),
 		x = 0,
 		y = TITLE_HEIGHT,
 	}
 
 	s.input_time_12h = _uses(s.window)
 	s.input_time_12h.hour = _uses(s.menu, {
+		-- placed exactly on the glass card (y 68..468, 5 rows): the menu clips its items to
+		-- these bounds, so no digits appear outside the card while dragging
+		position = LAYOUT_NONE,
+		x = _timeFirstColumnX12h,
+		y = TITLE_HEIGHT + 12,
 		w = 100,
-		--h = screenHeight - TITLE_HEIGHT,
-		h = screenHeight,
+		h = 5 * 80,
 		itemHeight = 80,
-		position = LAYOUT_WEST,
 		padding = 0,
-		border = { _timeFirstColumnX12h, TITLE_HEIGHT, 0, 0 },
+		border = 0,
 		item = {
 			bgImg = false,
 			order = { 'text' },
@@ -1189,10 +1208,10 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		},
 	})
 	s.input_time_12h.minute = _uses(s.input_time_12h.hour, {
-		border = { _timeFirstColumnX12h + 125, TITLE_HEIGHT, 0, 0 },
+		x = _timeFirstColumnX12h + 125,
 	})
 	s.input_time_12h.ampm = _uses(s.input_time_12h.hour, {
-		border = { _timeFirstColumnX12h + 125 + 120, TITLE_HEIGHT, 0, 0 },
+		x = _timeFirstColumnX12h + 125 + 120,
 		item = {
 			text = {
 				padding = { 0, 2, 8, 0 },
@@ -1220,19 +1239,21 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	s.input_time_12h.minuteUnselected = s.input_time_12h.minute
 	s.input_time_12h.ampmUnselected   = s.input_time_12h.ampm
 
+	-- the right title button is the wide text button "Done" (104px vs 48px on the left):
+	-- shift the title by the difference so it stays centred on the screen
+	s.input_time_24h_fade = _uses(s.time_input_fade, {
+		img = _loadImage(self, "Multi_Character_Entry/time_fade_2c.png"),
+	})
+
+	s.input_time_12h.title = _uses(s.title, {
+		text = { padding = { 104 - 48, 0, 0, 0 } },
+	})
+
 	s.input_time_24h = _uses(s.input_time_12h, {
-		hour = {
-			border = { _timeFirstColumnX24h, TITLE_HEIGHT, 0, 0 },
-		},
-		minute = {
-			border = { _timeFirstColumnX24h + 124, TITLE_HEIGHT, 0, 0 },
-		},
-		hourUnselected = {
-			border = { _timeFirstColumnX24h, TITLE_HEIGHT, 0, 0 },
-		},
-		minuteUnselected = {
-			border = { _timeFirstColumnX24h + 124, TITLE_HEIGHT, 0, 0 },
-		},
+		hour = { x = _timeFirstColumnX24h },
+		minute = { x = _timeFirstColumnX24h + 124 },
+		hourUnselected = { x = _timeFirstColumnX24h },
+		minuteUnselected = { x = _timeFirstColumnX24h + 124 },
 	})
 
 	-- one set for buttons, one for spacers
@@ -3029,8 +3050,101 @@ function skin(self, s, reload, useDefaultSize, w, h)
         }
 
 
+	_setRootHomeStyle("home_menu")
 	return s
 
+end
+
+
+--------- GRID HOME (skin "GlassSkinGrid") ---------
+--
+-- Same skin, but the top-level home screen is a grid of large glass app tiles (4 x 2 per page).
+-- Only the root home window gets the "home_grid" style; its sub menus (Settings, My Music, ...)
+-- use "home_menu" as well in Jivelite, so they stay lists.
+
+local GRID_COLUMNS = 4
+local GRID_ROWS = 2
+local GRID_ICON_H = 140
+
+local function _gridHome(self, s)
+	local screenWidth, screenHeight = Framework:getScreenSize()
+	local itemH = math.floor((screenHeight - Tokens.TITLE_HEIGHT) / GRID_ROWS)
+
+	local p = imgpath .. "Modern/grid_press"
+	local pressTile = _loadTile(self, {
+		p .. ".png", p .. "_tl.png", p .. "_t.png", p .. "_tr.png", p .. "_r.png",
+		p .. "_br.png", p .. "_b.png", p .. "_bl.png", p .. "_l.png",
+	})
+
+	local function cell(bgImg)
+		return {
+			order = { "icon", "text" },
+			orientation = 1,
+			padding = { 4, 10, 4, 4 },
+			bgImg = bgImg,
+			icon = {
+				align = "center",
+				padding = 0,
+				h = GRID_ICON_H,
+			},
+			text = {
+				align = "top",
+				w = WH_FILL,
+				h = WH_FILL,
+				padding = { 6, 10, 6, 0 },
+				font = _boldfont(22),
+				fg = Tokens.TEXT,
+			},
+			icon_no_artwork = {
+				img = _loadImage(self, "IconsResized/icon_loading_grid.png"),
+				h = GRID_ICON_H,
+				align = "center",
+			},
+		}
+	end
+
+	local ITEM_STYLES = { "item", "item_play", "item_add", "item_no_arrow", "item_choice",
+		"item_checked", "item_checked_no_arrow" }
+
+	local menu = {
+		itemsPerLine = GRID_COLUMNS,
+		itemHeight = itemH,
+		h = GRID_ROWS * itemH,
+		selected = {}, pressed = {}, locked = {},
+	}
+	for _, name in ipairs(ITEM_STYLES) do
+		menu[name] = cell(false)
+		menu.selected[name] = cell(false)
+		menu.pressed[name] = cell(pressTile)
+		menu.locked[name] = cell(pressTile)
+	end
+
+	-- large variants of the home icons: <name>_touch.png -> <name>_grid.png
+	for name, style in pairs(s) do
+		if type(name) == "string" and name:find("^hm_") and type(style) == "table" then
+			local file = style.img and _imageFiles[style.img]
+			local gridFile = file and file:gsub("_touch%.png$", "_grid.png")
+			if gridFile and gridFile ~= file and System:findFile(imgpath .. gridFile) then
+				local big = { img = _loadImage(self, gridFile), h = GRID_ICON_H, padding = 0, align = "center" }
+				for _, item in ipairs(ITEM_STYLES) do
+					menu[item][name] = big
+					menu.selected[item][name] = big
+					menu.pressed[item][name] = big
+					menu.locked[item][name] = big
+				end
+			end
+		end
+	end
+
+	s.home_grid = _uses(s.home_menu, { menu = menu })
+end
+
+
+function skinGrid(self, s, reload, useDefaultSize, w, h)
+	skin(self, s, reload, useDefaultSize, w, h)
+	_gridHome(self, s)
+	_setRootHomeStyle("home_grid")
+	return s
 end
 
 

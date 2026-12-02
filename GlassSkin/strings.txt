@@ -3,7 +3,10 @@
 # http://en.wikipedia.org/wiki/List_of_ISO_639_codes
 
 GLASS_SKIN
-	EN	Glass (800x480)
+	EN	Glass List (800x480)
+
+GLASS_SKIN_GRID
+	EN	Glass Grid (800x480)
 
 ENTER_SMALL
 	CS	hotovo

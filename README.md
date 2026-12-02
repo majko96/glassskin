@@ -39,8 +39,11 @@ graphics, so it may take a few seconds longer.
 
 **4. Select the skin**
 
-*Settings → Screen → Select Skin → Glass (800x480)*, then tap **Keep this skin** immediately –
+*Settings → Screen → Select Skin → Glass Grid (800x480)*, then tap **Keep this skin** immediately –
 the confirmation reverts to the previous skin after a few seconds.
+
+Two variants, same look: **Glass Grid** shows the home screen as large app tiles (4 × 2),
+**Glass List** as a list. Switch any time in *Select Skin*.
 
 **5. Time format (optional)**
 
@@ -71,7 +74,7 @@ scripts/deploy.sh <pcp-ip-address>
 
 Copies the applet to `/home/tc/.jivelite/userpath/applets/GlassSkin`, makes it persistent
 (`filetool.sh -b`) and restarts Jivelite. Then on the touchscreen:
-*Settings → Screen → Skin → Glass (800x480)*.
+*Settings → Screen → Select Skin → Glass Grid (800x480)*.
 
 ### Any Jivelite
 
@@ -91,6 +94,7 @@ around that in Lua only:
 | clock screensaver | `ClockApplet._openScreensaver` redirected to an own window (the stock clock has no styles for unknown skins) | `GlassClock.lua` |
 | alarm time picker | fade overlay above the wheels; tapping a value moves it into the selection band | `Artwork.lua` `_enhanceTimeinput` |
 | full-height keyboard | key rows stretched to the bottom of the screen after Jivelite's own layout | `KeyboardLayout.lua` |
+| grid home | second skin entry (`skinGrid`) styles only the root home window as `home_grid` | `GlassSkinApplet.lua` `_gridHome` |
 | volume row on Now Playing | second row inside the single `npcontrols` group via borders and 16-bit wrap-around in `jive_group.c` | `GlassSkinApplet.lua` `_row2Border` |
 
 To get there, a few Jivelite functions are wrapped: `Icon.setValue`, `SlimServer.fetchArtwork`,

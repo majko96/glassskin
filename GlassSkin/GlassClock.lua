@@ -124,7 +124,7 @@ local function _patchClockApplet()
 	end
 	local orig = class._openScreensaver
 	class._openScreensaver = function(applet, clockType, windowStyle, force, ...)
-		if jiveMain:getSelectedSkin() == _skinId then
+		if (jiveMain:getSelectedSkin() or ""):find("^" .. _skinId) then
 			local ok, res = pcall(_open, applet, force)
 			if ok then
 				return res

@@ -51,6 +51,12 @@ local NP_ART_RADIUS = Tokens.NP_ART_RADIUS
 local _npArt = { x = Tokens.NP_ART_X, y = Tokens.NP_ART_Y, size = Tokens.NP_ART_SIZE }
 local _cfg = { skinId = "GlassSkin", imgpath = "applets/GlassSkin/images/" }
 
+-- GlassSkin registers two skins from this applet: "GlassSkin" (list home) and "GlassSkinGrid"
+local function _active()
+	local id = jiveMain:getSelectedSkin()
+	return id ~= nil and id:find("^" .. _cfg.skinId) ~= nil
+end
+
 local TMP_BMP = "/tmp/mds_corner.bmp"
 
 
@@ -269,16 +275,17 @@ end
 -- that is attached to list-like windows when they are shown.
 
 local MENU_BG_STYLES = {
-	home_menu = true, text_list = true, icon_list = true, track_list = true, play_list = true,
+	home_menu = true, home_grid = true, text_list = true, icon_list = true, track_list = true, play_list = true,
 	choose_player = true, multiline_text_list = true, help_list = true, information = true,
 	help_info = true, error = true, text_only = true,
+	input = true, input_time_12h = true, input_time_24h = true,
 }
 local _menuBgImage = nil
 local _menuBgIcons = setmetatable({}, { __mode = "k" })
 local _menuOverlay = nil
 
 local function _attachMenuBg(window)
-	if jiveMain:getSelectedSkin() ~= _cfg.skinId then
+	if not _active() then
 		return
 	end
 	if window._mdsMenuBg or not MENU_BG_STYLES[window:getStyle()] then
@@ -296,10 +303,11 @@ end
 -- time picker (alarm, jive.ui.Timeinput): fade overlay above the wheels (see
 -- s.time_input_fade) and tap-to-select - stock Jivelite ignores taps on a value
 local function _enhanceTimeinput(timeinput)
-	if jiveMain:getSelectedSkin() ~= _cfg.skinId then
+	if not _active() then
 		return
 	end
-	_addWidgetKeepFocus(timeinput.window, Icon("time_input_fade"))
+	local fadeStyle = timeinput.ampmMenu and "time_input_fade" or "input_time_24h_fade"
+	_addWidgetKeepFocus(timeinput.window, Icon(fadeStyle))
 
 	for _, menu in ipairs({ timeinput.hourMenu, timeinput.minuteMenu, timeinput.ampmMenu }) do
 		for i, item in ipairs(menu and menu.items or {}) do
@@ -455,12 +463,29 @@ local function _blur(img, sw, sh)
 	local mid = small:zoom(6, 6, 1):shrink(2, 2)          -- ~48px, smooth gradients
 	local mw, mh = mid:getSize()
 	local zoom = math.max(sw / mw, sh / mh)
-	return mid:zoom(zoom, zoom, 1)
+	return mid:zoom(zoom, zoom, 1), mid
+end
+
+
+-- the small blurred cover is kept on disk (a few kB), so after a restart the menus get the
+-- last album's colours right away instead of the neutral wallpaper
+local LAST_COVER = "glassskin_last_cover.bmp"
+
+local function _lastCoverPath()
+	local System = require("jive.System")
+	return System:getUserDir() .. "/" .. LAST_COVER
+end
+
+local function _zoomToScreen(small)
+	local sw, sh = Framework:getScreenSize()
+	local w, h = small:getSize()
+	local zoom = math.max(sw / w, sh / h)
+	return small:zoom(zoom, zoom, 1)
 end
 
 
 local function _updateBlurBackground(icon, img, attempt)
-	if jiveMain:getSelectedSkin() ~= _cfg.skinId then
+	if not _active() then
 		return
 	end
 
@@ -503,7 +528,8 @@ local function _updateBlurBackground(icon, img, attempt)
 	end
 
 	local sw, sh = Framework:getScreenSize()
-	local big = _blur(img, sw, sh)
+	local big, small = _blur(img, sw, sh)
+	pcall(small.saveBMP, small, _lastCoverPath())
 	local bw, bh = big:getSize()
 
 	local canvas = Surface:newRGB(sw, sh)
@@ -536,9 +562,36 @@ local function _updateBlurBackground(icon, img, attempt)
 	bg:setValue(canvas)
 end
 
+-- menus: background from the cover saved by the previous run (see LAST_COVER)
+local function _restoreLastCover()
+	local f = io.open(_lastCoverPath(), "rb")
+	if not f then
+		return
+	end
+	f:close()
+	local small = Surface:loadImage(_lastCoverPath())
+	if small then
+		_setMenuBackground(_zoomToScreen(small))
+	end
+end
+
+
 function M.install(cfg)
 	for k, v in pairs(cfg or {}) do
 		_cfg[k] = v
+	end
+	if not _menuBgImage then
+		-- deferred: during skin init GlassSkin is not the selected skin yet, so the
+		-- windows already on the stack (home menu) would be skipped
+		Timer(500, function()
+			if _menuBgImage then
+				return
+			end
+			local ok, err = pcall(_restoreLastCover)
+			if not ok then
+				log:warn("restoring the last cover failed: ", err)
+			end
+		end, true):start()
 	end
 
 	if _hookInstalled then
@@ -548,7 +601,7 @@ function M.install(cfg)
 
 	local origSetValue = Icon.setValue
 	Icon.setValue = function(icon, img, ...)
-		if img and icon._mdsRound and jiveMain:getSelectedSkin() == _cfg.skinId then
+		if img and icon._mdsRound and _active() then
 			local ok, rounded = pcall(_roundThumb, img)
 			if ok and rounded then
 				img = rounded
@@ -556,7 +609,7 @@ function M.install(cfg)
 				log:warn("rounded thumbnail failed: ", rounded)
 			end
 		end
-		if img and icon:getStyle() == "artwork" and jiveMain:getSelectedSkin() == _cfg.skinId then
+		if img and icon:getStyle() == "artwork" and _active() then
 			local ok, normalized = pcall(_normalizeArtwork, img)
 			if ok and normalized then
 				img = normalized
@@ -579,7 +632,7 @@ function M.install(cfg)
 	local SlimServer = require("jive.slim.SlimServer")
 	local origFetch = SlimServer.fetchArtwork
 	SlimServer.fetchArtwork = function(server, iconId, icon, size, imgFormat, ...)
-		if icon and jiveMain:getSelectedSkin() == _cfg.skinId then
+		if icon and _active() then
 			local replacement = _serverIconReplacement(iconId)
 			if replacement then
 				icon._mdsRound = false

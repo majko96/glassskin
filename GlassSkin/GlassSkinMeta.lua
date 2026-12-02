@@ -113,7 +113,21 @@ function registerApplet(self)
 		log:error("GlassSkin: asset extraction failed: ", err)
 	end
 
-	jiveMain:registerSkin(self:string("GLASS_SKIN"), "GlassSkin", "skin")
+	jiveMain:registerSkin(self:string("GLASS_SKIN_GRID"), "GlassSkin", "skinGrid", "GlassSkinGrid")
+	jiveMain:registerSkin(self:string("GLASS_SKIN"), "GlassSkin", "skin", "GlassSkin")
+
+	-- other skins do not know "home_grid": give the root home window its normal style back
+	if not jiveMain._glassHomeHook then
+		jiveMain._glassHomeHook = true
+		local origSelect = jiveMain.setSelectedSkin
+		jiveMain.setSelectedSkin = function(main, skinId, ...)
+			local r = origSelect(main, skinId, ...)
+			if skinId ~= "GlassSkinGrid" and main.window and main.window:getStyle() == "home_grid" then
+				main.window:setStyle("home_menu")
+			end
+			return r
+		end
+	end
 end
 
 

@@ -253,9 +253,11 @@ def lists():
         return lambda d: d.rrect(8, 3, 64 - 16, 64 - 6, 14, fill)
     nine_patch("Modern/row_sel", 64, 64, card(SURFACE), 22)
     nine_patch("Modern/row_press", 64, 64, card(SURFACE_2), 22)
+    nine_patch("Modern/grid_press", 64, 64, lambda d: d.rrect(6, 6, 52, 52, 20, SURFACE_2), 28)
 
     # chevron + check + misc list indicators
-    Draw(28, 28).glyph("chevron_right", 26, TEXT_3).save("Icons/selection_right_5line.png")
+    # chevron flush right in its box: ends on the same line as values and checkboxes
+    Draw(28, 28).glyph("chevron_right", 26, TEXT_3, cx=21).save("Icons/selection_right_5line.png")
     Draw(28, 28).glyph("check", 26, ACCENT, weight=600).save("Icons/icon_check_5line.png")
     Draw(28, 32).glyph("play_arrow", 26, TEXT_2, filled=True).save("Icons/selection_play_3line_on.png")
     Draw(28, 32).glyph("add", 26, TEXT_2).save("Icons/selection_add_3line_on.png")
@@ -384,7 +386,8 @@ def keyboard():
 
 # ---- time picker (alarm) ---------------------------------------------------------------
 # Geometry must match GlassSkinApplet.lua (s.input_time_* / s.time_input_*): columns start at
-# x=218 (12h: hour, minute, AM/PM) or x=280 (24h: hour, minute), rows are 80px.
+# x=218 (12h: hour, minute, AM/PM) or x=280 (24h: hour, minute); 5 rows of 80px lie exactly on
+# the card (12px below the title bar).
 PICKER_H = H - TITLE_H                   # background images cover everything below the title
 PICKER_SEL_H = 80
 
@@ -400,18 +403,22 @@ def time_picker():
         glass_rrect(d, 0, 0, w, PICKER_SEL_H, 16, (255, 255, 255, 34), (255, 255, 255, 56))
         d.save(f"Multi_Character_Entry/{name}.png")
 
-    # fade above the digits: rows fade out with their distance from the selection band
-    # (Jivelite shows no "selected" style in touch mode, so this is what marks the band)
-    band_top, band_bot = 218 - TITLE_H, 218 - TITLE_H + PICKER_SEL_H
-    fade = Image.new("RGBA", (W, PICKER_H), CLEAR)
-    px = fade.load()
+    # fade above the digits, clipped to the card: rows fade out with their distance from the
+    # selection band (Jivelite shows no "selected" style in touch mode, so this marks the band)
+    band_top = 12 + 2 * PICKER_SEL_H     # middle of the 5 wheel rows, which start on the card (y=12)
+    band_bot = band_top + PICKER_SEL_H
+    ramp = Image.new("L", (1, PICKER_H), 0)
     for y in range(PICKER_H):
         dist = band_top - y if y < band_top else (y - band_bot if y >= band_bot else 0)
-        t = min(1.0, max(0, dist) / 150)
-        a = int(215 * (t ** 0.8))
-        for x in range(W):
-            px[x, y] = (BG[0], BG[1], BG[2], a)
-    save(fade, "Multi_Character_Entry/time_fade.png")
+        ramp.putpixel((0, y), 0 if dist <= 0 else int(min(165, 45 + dist)))  # neighbours ~-35%, outer rows ~-60%
+    ramp = ramp.resize((W, PICKER_H))
+    for name, x0, x1 in (("time_fade_3c", 200, 600), ("time_fade_2c", 262, 536)):
+        card = Draw(W, PICKER_H)
+        card.rrect(x0, 12, x1 - x0, PICKER_H - 24, 24, (255, 255, 255, 255))
+        mask = ImageChops.multiply(ramp, card.image().split()[3])
+        fade = Image.new("RGBA", (W, PICKER_H), (BG[0], BG[1], BG[2], 0))
+        fade.putalpha(mask)
+        save(fade, f"Multi_Character_Entry/{name}.png")
 
 
 # ---- now playing controls ---------------------------------------------------------
@@ -489,12 +496,13 @@ HOME_ICONS = {
     "dstm": "all_inclusive", "remote_library": "lan", "sounds": "spa",
 }
 HOME_SIZE = 48
+GRID_SIZE = 136       # home screen grid (GlassSkinGrid)
 
 
 def app_tile(size: int) -> Image.Image:
     """Glass icon tile: translucent white with a 1px light edge (symbol is drawn on top in white)."""
     d = Draw(size, size)
-    glass_rrect(d, 2, 2, size - 4, size - 4, 12, (255, 255, 255, 30), (255, 255, 255, 52))
+    glass_rrect(d, 2, 2, size - 4, size - 4, max(12, size // 4), (255, 255, 255, 30), (255, 255, 255, 52))
     return d.im
 
 
@@ -505,6 +513,11 @@ def home_icons():
             d.im.alpha_composite(app_tile(HOME_SIZE))
             d.glyph(g, 26, TEXT, filled=True)
         d.save(f"IconsResized/icon_{name}_touch.png")
+        if g:
+            d = Draw(GRID_SIZE, GRID_SIZE)
+            d.im.alpha_composite(app_tile(GRID_SIZE))
+            d.glyph(g, 68, TEXT, filled=True)
+            d.save(f"IconsResized/icon_{name}_grid.png")
     # larger no-art variants referenced by name
     for size in (143, 180):
         Draw(size, size).rrect(0, 0, size, size, 12, SURFACE).glyph("album", size * 0.4, TEXT_3) \

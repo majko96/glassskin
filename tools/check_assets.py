@@ -8,7 +8,7 @@ images nobody references.
 Kept even when not referenced literally:
   * Clocks/**          - used by Jivelite's Clock screensaver via applets/<skin>/images/Clocks
   * Modern/**          - generated, file names are composed at runtime
-  * IconsResized/*_touch.png, *_<size>.png
+  * IconsResized/*_touch.png, *_grid.png, *_<size>.png
                        - generated, names composed with skinSuffix ("touch") / SERVER_ICON_MAP
 """
 from __future__ import annotations
@@ -21,7 +21,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SKIN = ROOT / "GlassSkin"
 IMG = SKIN / "images"
 KEEP_DIRS = ("Clocks/", "Modern/")
-KEEP_RE = re.compile(r"^IconsResized/.+_(touch|\d+)\.png$")
+KEEP_RE = re.compile(r"^IconsResized/.+_(touch|grid|\d+)\.png$")
 
 
 def referenced() -> set[str]:
