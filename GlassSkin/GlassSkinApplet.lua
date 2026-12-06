@@ -558,16 +558,17 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		imgpath .. "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_bkgrd_r.png",
 	})
 
+	-- song progress: rounded fill without knob (Apple Music style)
 	local _songProgressBar = _loadHTile(self, {
-			nil,
-			nil,
-			imgpath .. "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_slider.png"
+			imgpath .. "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_fill_l.png",
+			imgpath .. "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_fill.png",
+			imgpath .. "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_fill_r.png",
 	})
 
 	local _songProgressBarDisabled = _loadHTile(self, {
-			nil,
-			nil,
-			imgpath .. "Song_Progress_Bar/SP_Bar_Remote/rem_progressbar_slider.png"
+			imgpath .. "Song_Progress_Bar/SP_Bar_Remote/rem_progressbar_fill_l.png",
+			imgpath .. "Song_Progress_Bar/SP_Bar_Remote/rem_progressbar_fill.png",
+			imgpath .. "Song_Progress_Bar/SP_Bar_Remote/rem_progressbar_fill_r.png",
 	})
 
 	local _vizProgressBar = _loadHTile(self, {
@@ -2673,6 +2674,21 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		sh = TEXT_SH_COLOR,
 	}
 
+	-- progress bar row (bar) + time row (elapsed left, remaining right)
+	local NP_PROG_BAR_H = 24        -- touch height; the visible bar is thinner (generate_assets.py)
+	local NP_PROG_TIME_H = 20
+	local NP_PROG_TIME_W = 64
+
+	local function _progRow2Border(x)
+		return { -(NP_COL_W - x), NP_PROG_BAR_H, NP_COL_W - x - NP_PROG_TIME_W, 0 }
+	end
+
+	local _npProgTime = _uses(_npTimeText, {
+		w = NP_PROG_TIME_W,
+		h = NP_PROG_TIME_H,
+		font = _font(14),
+	})
+
 	s.nowplaying = _uses(s.window, {
 		bgImg = npWallBackground,
 
@@ -2833,20 +2849,25 @@ function skin(self, s, reload, useDefaultSize, w, h)
 		},
 
 		-- progress bar
+		-- Apple Music style: a thick bar without knob across the whole column, times below it.
+		-- The applet builds one horizontal group (elapsed, slider, remain), so the times are
+		-- wrapped into a second row with the same border trick as the volume row.
 		npprogress = {
 			position = LAYOUT_NONE,
 			x = NP_COL_X,
-			y = NP_ART_Y + 150,
+			y = NP_ART_Y + 140,
 			w = NP_COL_W,
+			h = NP_PROG_BAR_H + NP_PROG_TIME_H,
 			padding = 0,
-			order = { "elapsed", "slider", "remain" },
-			elapsed      = _uses(_npTimeText, { align = 'left' }),
-			remain       = _uses(_npTimeText, { align = 'right' }),
-			elapsedSmall = _uses(_npTimeText, { align = 'left', font = _font(13) }),
-			remainSmall  = _uses(_npTimeText, { align = 'right', font = _font(13) }),
+			order = { "slider", "elapsed", "remain" },
+			elapsed      = _uses(_npProgTime, { align = 'left', border = _progRow2Border(0) }),
+			remain       = _uses(_npProgTime, { align = 'right', border = _progRow2Border(NP_COL_W - NP_PROG_TIME_W) }),
+			elapsedSmall = _uses(_npProgTime, { align = 'left', border = _progRow2Border(0), font = _font(12) }),
+			remainSmall  = _uses(_npProgTime, { align = 'right', border = _progRow2Border(NP_COL_W - NP_PROG_TIME_W), font = _font(12) }),
 			npprogressB = {
-				w = NP_COL_W - 2 * 56,
-				h = 24,
+				w = NP_COL_W,
+				h = NP_PROG_BAR_H,
+				border = { 0, 0, 0, NP_PROG_TIME_H },
 				padding = 0,
 				horizontal = 1,
 				bgImg = _songProgressBackground,
@@ -2859,8 +2880,8 @@ function skin(self, s, reload, useDefaultSize, w, h)
 			order = { "elapsed" },
 			position = LAYOUT_NONE,
 			x = NP_COL_X,
-			y = NP_ART_Y + 150,
-			elapsed = _uses(_npTimeText, { w = NP_COL_W, align = 'left' }),
+			y = NP_ART_Y + 140 + NP_PROG_BAR_H,
+			elapsed = _uses(_npProgTime, { w = NP_COL_W, align = 'left' }),
 		},
 	})
 	s.nowplaying.npprogressNB.elapsedSmall = s.nowplaying.npprogressNB.elapsed

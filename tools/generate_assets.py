@@ -289,18 +289,18 @@ def sliders():
     def track(fill, h=BAR_H):
         return lambda d: d.rrect(0, (h - TRACK) // 2, 60, TRACK, TRACK // 2, fill)
 
-    # song progress: background track + accent fill ending in a knob
-    three_h("Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_bkgrd_l.png",
-            "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_bkgrd.png",
-            "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_bkgrd_r.png", 60, BAR_H, track(SURFACE_2), TRACK // 2)
-    three_h("Modern/fill_l.png", "Modern/fill.png", None, 60, BAR_H, track(ACCENT), TRACK // 2)
-    knob = Draw(BAR_H, BAR_H)
-    knob.rrect(0, (BAR_H - TRACK) // 2, BAR_H // 2, TRACK, 0, ACCENT)
-    knob.circle(BAR_H / 2, BAR_H / 2, 9, TEXT)
-    knob.save("Song_Progress_Bar/SP_Bar_Touch/tch_progressbar_slider.png")
-    # disabled (e.g. stream without duration): grey fill, no knob
-    Draw(BAR_H, BAR_H).rrect(0, (BAR_H - TRACK) // 2, BAR_H // 2, TRACK, TRACK // 2, TEXT_3) \
-        .save("Song_Progress_Bar/SP_Bar_Remote/rem_progressbar_slider.png")
+    # song progress (Apple Music style): thicker rounded bar, no knob, so it never looks like
+    # the volume slider. Fill = 3-slice with rounded ends.
+    PT = 8
+
+    def ptrack(fill):
+        return lambda d: d.rrect(0, (BAR_H - PT) // 2, 60, PT, PT // 2, fill)
+    sp = "Song_Progress_Bar/SP_Bar_Touch/tch_progressbar"
+    three_h(f"{sp}_bkgrd_l.png", f"{sp}_bkgrd.png", f"{sp}_bkgrd_r.png", 60, BAR_H, ptrack(SURFACE_2), PT // 2)
+    three_h(f"{sp}_fill_l.png", f"{sp}_fill.png", f"{sp}_fill_r.png", 60, BAR_H, ptrack(ACCENT_DARK), PT // 2)
+    # disabled (e.g. stream without duration): grey fill
+    rp = "Song_Progress_Bar/SP_Bar_Remote/rem_progressbar"
+    three_h(f"{rp}_fill_l.png", f"{rp}_fill.png", f"{rp}_fill_r.png", 60, BAR_H, ptrack(TEXT_3), PT // 2)
 
     # volume / settings sliders: 48px tall content. The knob ("pill") is a 40x48 touch target
     # because NowPlaying only lets you drag the volume by its knob (pillDragOnly).
@@ -428,15 +428,24 @@ def nowplaying():
     def ctrl(name, glyph, size, col, filled=True, w=W, h=72):
         Draw(w, h).glyph(glyph, size, col, filled=filled).save(f"Modern/np_{name}.png")
 
-    ctrl("prev", "skip_previous", 44, TEXT)
-    ctrl("next", "skip_next", 44, TEXT)
-    ctrl("prev_dis", "skip_previous", 44, TEXT_3)
-    ctrl("next_dis", "skip_next", 44, TEXT_3)
-    for state, col in (("off", TEXT_3), ("on", ACCENT), ("dis", (60, 60, 66, 255))):
-        ctrl(f"shuffle_{state}", "shuffle", 28, col, filled=False)
-        ctrl(f"repeat_{state}", "repeat", 28, col, filled=False)
-    ctrl("shuffle_album", "shuffle_on", 28, ACCENT, filled=False)
-    ctrl("repeat_song", "repeat_one", 28, ACCENT, filled=False)
+    # Apple Music feel: bare white glyphs, no button plates; double-triangle skip buttons
+    ctrl("prev", "fast_rewind", 56, TEXT, filled=True)
+    ctrl("next", "fast_forward", 56, TEXT, filled=True)
+    ctrl("prev_dis", "fast_rewind", 56, TEXT_3, filled=True)
+    ctrl("next_dis", "fast_forward", 56, TEXT_3, filled=True)
+
+    # shuffle / repeat: dimmed when off; when on white on a soft glass square (like Apple Music)
+    def mode(name, glyph, on, col):
+        d = Draw(W, 72)
+        if on:
+            d.rrect(W / 2 - 22, 36 - 22, 44, 44, 12, SURFACE_2)
+        d.glyph(glyph, 30, col, weight=500).save(f"Modern/np_{name}.png")
+
+    for state, col, on in (("off", TEXT_2, False), ("on", TEXT, True), ("dis", (60, 60, 66, 255), False)):
+        mode(f"shuffle_{state}", "shuffle", on, col)
+        mode(f"repeat_{state}", "repeat", on, col)
+    mode("shuffle_album", "shuffle_on", True, TEXT)
+    mode("repeat_song", "repeat_one", True, TEXT)
     ctrl("thumbup", "thumb_up", 28, TEXT_2)
     ctrl("thumbdown", "thumb_down", 28, TEXT_2)
     ctrl("thumbup_dis", "thumb_up", 28, TEXT_3)
@@ -444,13 +453,11 @@ def nowplaying():
     ctrl("love_on", "favorite", 28, ACCENT)
     ctrl("love_off", "favorite", 28, TEXT_3, filled=False)
 
-    # big accent play / pause (80x72 widget, 72px circle)
+    # big bare play / pause glyph (88x72 widget); pressed: soft glass circle behind it
     for name, g in (("play", "play_arrow"), ("pause", "pause")):
-        d = Draw(88, 72).circle(44, 36, 34, ACCENT)
-        d.glyph(g, 44, BG, cx=44 + (2 if name == "play" else 0), cy=36, filled=True)
-        d.save(f"Modern/np_{name}.png")
-        d = Draw(88, 72).circle(44, 36, 34, ACCENT_DARK)
-        d.glyph(g, 44, BG, cx=44 + (2 if name == "play" else 0), cy=36, filled=True)
+        Draw(88, 72).glyph(g, 76, TEXT, cx=44, cy=36, filled=True).save(f"Modern/np_{name}.png")
+        d = Draw(88, 72).circle(44, 36, 35, SURFACE_2)
+        d.glyph(g, 76, ACCENT_DARK, cx=44, cy=36, filled=True)
         d.save(f"Modern/np_{name}_press.png")
 
     # volume row icons
