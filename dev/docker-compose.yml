@@ -41,6 +41,9 @@ services:
     depends_on: [lms, repo]
     environment:
       - LMS_HOST=lms
+      # own player identity, otherwise it fights with "Test Player" of the main jivelite
+      - PLAYER_NAME=Clean Player
+      - PLAYER_MAC=00:11:22:33:44:56
     volumes:
       - ./data/jivelite-clean:/root/.jivelite/userpath
     ports:

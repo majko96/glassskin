@@ -10,7 +10,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
         libsdl1.2-dev libsdl-ttf2.0-dev libsdl-image1.2-dev libsdl-gfx1.2-dev \
         libluajit-5.1-dev libexpat1-dev \
         xvfb x11vnc novnc websockify \
-        squeezelite procps imagemagick xdotool luajit \
+        squeezelite pv procps imagemagick xdotool luajit \
     && rm -rf /var/lib/apt/lists/*
 
 RUN git clone ${JIVELITE_REPO} /opt/jivelite-src \
