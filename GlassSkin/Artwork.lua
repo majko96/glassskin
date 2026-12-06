@@ -6,9 +6,11 @@ GlassSkin runtime artwork effects (no C changes required):
   * square normalisation of non-square / transparent artwork (radio logos)
   * replacement of LMS' old UI icons by the skin's glass icons
   * alarm time picker: fade over the wheels, tap a value to select it
+  * frosted (blurred) backdrop behind context menus
 
 Jivelite has no API for any of this, so a few Jivelite functions are wrapped
-(Icon.setValue, SlimServer.fetchArtwork, Window.show, Timeinput.addTimeInputWidgets).
+(Icon.setValue, SlimServer.fetchArtwork, Window.show, Timeinput.addTimeInputWidgets,
+ContextMenuWindow._capture).
 Every wrapper checks that GlassSkin is the active skin and falls back to the original
 behaviour on errors.
 --]]
@@ -467,6 +469,29 @@ local function _blur(img, sw, sh)
 end
 
 
+-- Context menus: Jivelite snapshots the screen and darkens it as the menu's backdrop
+-- (ContextMenuWindow._capture). We blur that snapshot as well, so the menu floats over frosted
+-- glass like an iOS context menu. A milder blur than the cover background: shapes stay readable.
+local FROST_FACTOR = 16       -- 800x480 -> 50x30
+local FROST_SHADE = 0x00000090
+
+local function _frostedCapture(window)
+	local sw, sh = Framework:getScreenSize()
+	local img = Surface:newRGB(sw, sh)
+	Framework:draw(img)
+	local small = img:shrink(FROST_FACTOR, FROST_FACTOR)
+	for _ = 1, 2 do                                      -- soften the box-average steps
+		small = small:zoom(3, 3, 1):shrink(3, 3)
+	end
+	local out = Surface:newRGB(sw, sh)
+	small:zoom(4, 4, 1):zoom(FROST_FACTOR / 4, FROST_FACTOR / 4, 1):blit(out, 0, 0)
+	if not window.noShading then
+		out:filledRectangle(0, 0, sw, sh, FROST_SHADE)
+	end
+	return out
+end
+
+
 -- the small blurred cover is kept on disk (a few kB), so after a restart the menus get the
 -- last album's colours right away instead of the neutral wallpaper
 local LAST_COVER = "glassskin_last_cover.bmp"
@@ -656,6 +681,19 @@ function M.install(cfg)
 			log:warn("time picker enhancement failed: ", err)
 		end
 		return r
+	end
+
+	local ContextMenuWindow = require("jive.ui.ContextMenuWindow")
+	local origCapture = ContextMenuWindow._capture
+	ContextMenuWindow._capture = function(window, ...)
+		if _active() then
+			local ok, img = pcall(_frostedCapture, window)
+			if ok and img then
+				return img
+			end
+			log:warn("frosted context menu backdrop failed: ", img)
+		end
+		return origCapture(window, ...)
 	end
 
 	local origShow = Window.show

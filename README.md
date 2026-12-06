@@ -92,13 +92,14 @@ around that in Lua only:
 | rounded thumbnails | thumbnail rebuilt pixel by pixel into an RGBA surface (cached) | `Artwork.lua` `_roundThumb` |
 | radio logos | fitted onto an opaque square tile before rounding / blurring | `Artwork.lua` `_normalizeArtwork` |
 | clock screensaver | `ClockApplet._openScreensaver` redirected to an own window (the stock clock has no styles for unknown skins) | `GlassClock.lua` |
+| frosted context menus | the screen snapshot Jivelite takes as the menu backdrop is shrunk and zoomed back (blur) | `Artwork.lua` `_frostedCapture` |
 | alarm time picker | fade overlay above the wheels; tapping a value moves it into the selection band | `Artwork.lua` `_enhanceTimeinput` |
 | full-height keyboard | key rows stretched to the bottom of the screen after Jivelite's own layout | `KeyboardLayout.lua` |
 | grid home | second skin entry (`skinGrid`) styles only the root home window as `home_grid` | `GlassSkinApplet.lua` `_gridHome` |
 | volume row on Now Playing | second row inside the single `npcontrols` group via borders and 16-bit wrap-around in `jive_group.c` | `GlassSkinApplet.lua` `_row2Border` |
 
 To get there, a few Jivelite functions are wrapped: `Icon.setValue`, `SlimServer.fetchArtwork`,
-`Window.show`, `Keyboard._layout`, `Timeinput.addTimeInputWidgets` and `appletManager:loadApplet`
+`Window.show`, `ContextMenuWindow._capture`, `Keyboard._layout`, `Timeinput.addTimeInputWidgets` and `appletManager:loadApplet`
 (to patch the Clock applet). Every wrapper checks that GlassSkin is the active skin and falls back to the
 original behaviour on any error.
 

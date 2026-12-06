@@ -29,7 +29,8 @@ SURFACE = (255, 255, 255, 22)        # glass: buttons, cards
 SURFACE_2 = (255, 255, 255, 46)      # glass: pressed / tracks
 GLASS_EDGE = (255, 255, 255, 40)     # 1px highlight border of glass elements
 LINE = (255, 255, 255, 20)
-POPUP = (24, 24, 34, 236)            # context menus: nearly opaque dark glass
+POPUP = (24, 24, 34, 236)            # small popups (volume, toasts): nearly opaque dark glass
+CM_GLASS = (30, 30, 38, 200)        # context menu panel: dark smoked glass over the frosted backdrop
 TEXT = (245, 245, 247, 255)
 TEXT_2 = (170, 170, 182, 255)
 TEXT_3 = (110, 110, 124, 255)
@@ -431,8 +432,12 @@ def nowplaying():
     # Apple Music feel: bare white glyphs, no button plates; double-triangle skip buttons
     ctrl("prev", "fast_rewind", 56, TEXT, filled=True)
     ctrl("next", "fast_forward", 56, TEXT, filled=True)
-    ctrl("prev_dis", "fast_rewind", 56, TEXT_3, filled=True)
-    ctrl("next_dis", "fast_forward", 56, TEXT_3, filled=True)
+    # dimmed states are translucent white (not opaque grey) so they take on the tint of the
+    # blurred cover behind them instead of looking muddy
+    NP_DIM = (255, 255, 255, 150)       # shuffle / repeat off
+    NP_DIS = (255, 255, 255, 64)        # unavailable (e.g. "next" on the last track)
+    ctrl("prev_dis", "fast_rewind", 56, NP_DIS, filled=True)
+    ctrl("next_dis", "fast_forward", 56, NP_DIS, filled=True)
 
     # shuffle / repeat: dimmed when off; when on white on a soft glass square (like Apple Music)
     def mode(name, glyph, on, col):
@@ -441,7 +446,7 @@ def nowplaying():
             d.rrect(W / 2 - 22, 36 - 22, 44, 44, 12, SURFACE_2)
         d.glyph(glyph, 30, col, weight=500).save(f"Modern/np_{name}.png")
 
-    for state, col, on in (("off", TEXT_2, False), ("on", TEXT, True), ("dis", (60, 60, 66, 255), False)):
+    for state, col, on in (("off", NP_DIM, False), ("on", TEXT, True), ("dis", NP_DIS, False)):
         mode(f"shuffle_{state}", "shuffle", on, col)
         mode(f"repeat_{state}", "repeat", on, col)
     mode("shuffle_album", "shuffle_on", True, TEXT)
@@ -541,7 +546,15 @@ def home_icons():
 # ---- popups / context menu ----------------------------------------------------------
 def popups():
     # context menu panel: rounded surface with 12px outer margin
-    nine_patch("Popup_Menu/cm_popup_box", 96, 96, lambda d: glass_rrect(d, 0, 0, 96, 96, 24, POPUP), 26)
+    # context menus sit on a blurred, darkened snapshot of the screen (Artwork.lua
+    # _frostedCapture), so the panel itself can be light translucent glass like iOS menus
+    nine_patch("Popup_Menu/cm_popup_box", 96, 96, lambda d: glass_rrect(d, 0, 0, 96, 96, 28, CM_GLASS), 30)
+    # close button: one fixed-size image (a nine-patch circle squeezed into the small title
+    # button left a cross-shaped seam)
+    for suffix, fill in (("", SURFACE), ("_press", SURFACE_2)):
+        d = Draw(40, 40)
+        glass_rrect(d, 2, 2, 36, 36, 18, fill)
+        d.glyph("close", 20, TEXT, weight=600).save(f"Popup_Menu/cm_close{suffix}.png")
     # context menu pressed item
     nine_patch("Popup_Menu/button_cm", 48, 48, lambda d: d.rrect(4, 2, 40, 44, 12, SURFACE_2), 16, suffix="_press")
     # small centred popup (volume, play/pause toast ...)

@@ -294,6 +294,8 @@ function skin(self, s, reload, useDefaultSize, w, h)
 	local inputTitleBox           = _loadImageTile(self,  imgpath .. "Titlebar/titlebar.png" )
 	local backButton              = _loadImageTile(self,  imgpath .. "Icons/icon_back_button_tb.png")
 	local cancelButton            = _loadImageTile(self,  imgpath .. "Icons/icon_close_button_tb.png")
+	local cmCloseButton           = _loadImage(self, "Popup_Menu/cm_close.png")
+	local cmCloseButtonPressed    = _loadImage(self, "Popup_Menu/cm_close_press.png")
 	local homeButton              = _loadImageTile(self,  imgpath .. "Icons/icon_home_button_tb.png")
 	local helpButton              = _loadImageTile(self,  imgpath .. "Icons/icon_help_button_tb.png")
 	local powerButton             = _loadImageTile(self,  imgpath .. "Icons/icon_power_button_tb.png")
@@ -1807,16 +1809,19 @@ function skin(self, s, reload, useDefaultSize, w, h)
 			h = 52,
 			padding = {10,10,10,5},
 			bgImg = false,
+			-- own round image instead of the stretched title-button nine-patch
 			button_cancel  = {
 				layer = LAYER_TITLE,
-				w       = 43,
-				align = 'right',
+				w       = 48,
+				bgImg   = false,
+				icon    = { hidden = 0, w = WH_FILL, h = WH_FILL, align = 'center', img = cmCloseButton },
 			},
 			pressed = {
 				button_cancel  = {
-					bgImg = pressedTitlebarButtonBox,
 					layer = LAYER_TITLE,
-					w       = 43,
+					w       = 48,
+					bgImg   = false,
+					icon    = { hidden = 0, w = WH_FILL, h = WH_FILL, align = 'center', img = cmCloseButtonPressed },
 				},
 			},
 			text = {
@@ -1838,6 +1843,9 @@ function skin(self, s, reload, useDefaultSize, w, h)
 			},
 			item = {
 				h = CM_MENU_HEIGHT,
+				-- explicit, otherwise only rows styled plain "item" inherit s.item's divider
+				-- (item_insert, item_fav ... had none -> a line under every other row)
+				bgImg = fiveItemBox,
 				order = { "text", "arrow" },
 				padding = { ITEM_LEFT_PADDING, 0, 12, 0 },
 				text = {
